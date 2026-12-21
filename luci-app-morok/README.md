@@ -82,4 +82,5 @@ LuCI → Services → Morok.
 - Фоновые демоны обязаны закрывать procd-lock fd (`1000>&-`), иначе
   init-скрипт виснет на flock
 - `uci set ...="@node[N]"` пишет ссылку как строку — id нод резолвить в cfgXXXX
-- TPROXY требует `ip rule fwmark 0x1 lookup 100` + local route в lo
+- TPROXY требует `ip rule fwmark 0x1 lookup 101` + local route в lo;
+  table 101 отдельная: table 100 занимает VanyaVPN, совмещение ломает LAN

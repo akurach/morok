@@ -5,7 +5,7 @@
 #   sh uninstall.sh --purge   — удалить пакет И конфиг
 #
 # Что чистится помимо файлов пакета:
-#   - nft table inet morok + policy routing (fwmark 0x1, table 100)
+#   - nft table inet morok + policy routing (fwmark 0x1, table 101)
 #   - cron-задачи morok (subscribe/ruleset_update)
 #   - runtime: /var/etc/morok, пид-файлы, лог-кэш
 #   - LuCI/rpcd кэши
@@ -52,11 +52,13 @@ fi
 
 echo "==> Чищу nft и policy routing"
 nft delete table inet morok 2>/dev/null || true
-# fwmark 0x1 / table 100 разделяет с VanyaVPN — не трогаем, если он установлен
-if ! command -v vanyavpn >/dev/null 2>&1; then
-	ip rule del fwmark 0x1/0x1 lookup 100 pref 100 2>/dev/null || true
-	ip route del local 0.0.0.0/0 dev lo table 100 2>/dev/null || true
-fi
+# table 101 принадлежит только Мороку; VanyaVPN живёт в table 100.
+# Старые rule/local из table 100 тоже чистим — это остатки нашей старой
+# схемы, а не default/unreachable VanyaVPN, их не трогаем.
+ip rule del fwmark 0x1/0x1 lookup 101 pref 100 2>/dev/null || true
+ip route del local 0.0.0.0/0 dev lo table 101 2>/dev/null || true
+ip rule del fwmark 0x1/0x1 lookup 100 pref 100 2>/dev/null || true
+ip route del local 0.0.0.0/0 dev lo table 100 2>/dev/null || true
 
 echo "==> Чищу cron"
 if [ -f /etc/crontabs/root ]; then

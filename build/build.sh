@@ -151,6 +151,9 @@ cat > "$CTRL/postrm" <<'EOF'
 if [ "$1" != "upgrade" ] && [ "${PKG_UPGRADE:-0}" != "1" ]; then
 	rm -rf /var/etc/morok 2>/dev/null
 	nft delete table inet morok 2>/dev/null
+	ip rule del fwmark 0x1/0x1 lookup 101 pref 100 2>/dev/null
+	ip route del local 0.0.0.0/0 dev lo table 101 2>/dev/null
+	# остатки старой схемы; чужие маршруты VanyaVPN не трогаем
 	ip rule del fwmark 0x1/0x1 lookup 100 pref 100 2>/dev/null
 	ip route del local 0.0.0.0/0 dev lo table 100 2>/dev/null
 fi
