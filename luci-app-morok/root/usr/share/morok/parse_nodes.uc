@@ -346,9 +346,29 @@ let label = c.get(CONF, sid, 'label') || sid;
 // существующие ноды этой подписки — переиспользуем секции,
 // чтобы ссылки на них (active_node, цепочка) не протухали
 let existing = [];
+let used_ids = {};
 c.foreach(CONF, 'node', function(s) {
+	used_ids[s['.name']] = 1;
 	if (s.origin == sid) push(existing, s['.name']);
 });
+
+// UCI c.add() создаёт анонимную секцию cfgXXXX и НЕ проверяет её имя
+// на совпадение с уже существующими явно названными секциями. После
+// удалений/переупорядочивания такой cfgXXXX может стать дубликатом,
+// а sing-box тогда не стартует вообще (duplicate outbound tag).
+// Трёхаргументный set() сразу создаёт именованную секцию mnodeN.
+let next_node_id = 1;
+function add_unique_node() {
+	while (used_ids['mnode' + next_node_id]) next_node_id++;
+	let id = 'mnode' + next_node_id;
+	if (!c.set(CONF, id, 'node')) {
+		warn(sprintf('%s: не удалось создать уникальную секцию ноды (%s)\n', sid, id));
+		exit(1);
+	}
+	used_ids[id] = 1;
+	next_node_id++;
+	return id;
+}
 
 let kept = {};
 let idx = 0;
@@ -357,7 +377,7 @@ for (let o in outbounds) {
 	if (idx < length(existing)) {
 		id = existing[idx];
 	} else {
-		id = c.add(CONF, 'node');   // возвращает cfgXXXX
+		id = add_unique_node();
 	}
 	idx++;
 	kept[id] = 1;

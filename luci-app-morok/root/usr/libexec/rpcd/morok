@@ -1060,7 +1060,16 @@ let methods = {
 		if (!o || !o.type)
 			return { ok: false, error: 'raw не похож на outbound JSON' };
 		let c = uc();
-		let sid = c.add(CONF, 'node');
+		// Анонимные cfgXXXX могут совпасть с уже существующими явными
+		// именами секций; трёхаргументный set() сразу создаёт именованную
+		// секцию mnodeN, иначе sing-box упадёт на duplicate outbound tag.
+		let used = {};
+		c.foreach(CONF, 'node', function(s) { used[s['.name']] = 1; });
+		let seq = 1;
+		while (used['mnode' + seq]) seq++;
+		let sid = 'mnode' + seq;
+		if (!c.set(CONF, sid, 'node'))
+			return { ok: false, error: 'не удалось создать уникальный ID ноды' };
 		c.set(CONF, sid, 'enabled', '1');
 		c.set(CONF, sid, 'label', a.label);
 		c.set(CONF, sid, 'group', a.group && a.group != '' ? a.group : 'Manual');

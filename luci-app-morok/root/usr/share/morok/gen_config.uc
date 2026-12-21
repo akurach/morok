@@ -191,8 +191,16 @@ c.foreach('morok', 'node', function(s) {
 
 let outbounds = [];
 let enabled_nodes = [];
+let seen_node_ids = {};
 c.foreach('morok', 'node', function(s) {
 	if (s.enabled != '1') return;
+	// Последний рубеж против повреждённого UCI: дубликат ID не должен
+	// уронить весь конфиг — пропускаем повтор и оставляем первую ноду.
+	if (seen_node_ids[s['.name']]) {
+		warn(sprintf('[morok] дубликат ID ноды "%s" — повтор пропущен\n', s['.name']));
+		return;
+	}
+	seen_node_ids[s['.name']] = 1;
 	let o = node_outbound(s);
 	if (o) {
 		push(outbounds, o);

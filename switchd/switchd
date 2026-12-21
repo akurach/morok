@@ -79,7 +79,12 @@ wait_for() { # wait_for BACKEND SECONDS
 }
 activate() {
 	case "$1" in
-	morok) "$MOROK_INIT" start >/dev/null 2>&1; wait_for morok 45 ;;
+	morok)
+		# start возвращает ненулевой rc сразу, если конфиг невалиден —
+		# не ждём бессмысленные 45 секунд до таймаута probe.
+		"$MOROK_INIT" start >/dev/null 2>&1 || return 1
+		wait_for morok 45
+		;;
 	vanya) "$VANYA" resume >/dev/null 2>&1; wait_for vanya 45 ;;
 	*) return 1 ;;
 	esac
@@ -105,6 +110,9 @@ switch_to() { # switch_to TARGET REASON
 		return 0
 	fi
 	log "switch: $_sw_t failed to come up, rolling back to $_sw_c"
+	# Не оставляем неудачный manual-request активным: иначе каждый цикл
+	# снова гасит рабочий канал и пытается поднять сломанный (качели).
+	state_set desired auto
 	if [ -n "$_sw_c" ] && activate "$_sw_c"; then
 		log "switch: rollback to $_sw_c ok"
 	else
